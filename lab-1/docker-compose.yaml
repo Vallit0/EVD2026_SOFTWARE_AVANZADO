@@ -1,0 +1,25 @@
+# Autenticación y autorización con Keycloak
+# Software Avanzado, Escuela de Vacaciones Diciembre 2026
+# by @vallit0
+name: sa-sesion1
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2 # -> https://quay.io/repository/keycloak/keycloak?tab=tags 
+    container_name: keycloak
+    # start-dev: modo desarrollo (HTTP, base de datos H2 local). 
+    # --import-realm: al arrancar importa los realms que estén en ./realm .
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"   # consola de administración, login y endpoints de OpenID Connect
+      - "9000:9000"   # interfaz de administración: health checks
+    volumes:
+      - keycloak-data:/opt/keycloak/data          # conserva la base de datos entre reinicios
+      - ./realm:/opt/keycloak/data/import         # aquí queda el realm exportado
+
+volumes:
+  keycloak-data:
