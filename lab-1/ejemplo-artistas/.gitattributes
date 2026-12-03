@@ -1,0 +1,9 @@
+# Los scripts y Dockerfiles viajan a contenedores Linux: siempre con LF,
+# aunque Git en Windows tenga core.autocrlf=true.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.yml       text eol=lf
+*.yaml      text eol=lf
+*.json      text eol=lf
+*.toml      text eol=lf
+*.rs        text eol=lf

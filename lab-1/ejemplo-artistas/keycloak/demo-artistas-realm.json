@@ -1,0 +1,240 @@
+{
+  "realm": "demo-artistas",
+  "displayName": "Demo Artistas (Software Avanzado)",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": false,
+
+  "accessTokenLifespan": 120,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+
+  "roles": {
+    "realm": [
+      { "name": "lector",      "description": "Puede consultar artistas (GET /artistas)" },
+      { "name": "organizador", "description": "Puede registrar artistas (POST /artistas)" }
+    ]
+  },
+
+  "users": [
+    {
+      "username": "ana",
+      "firstName": "Ana",
+      "lastName": "Lectora",
+      "email": "ana@demo.local",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [ { "type": "password", "value": "ana123", "temporary": false } ],
+      "realmRoles": [ "lector" ]
+    },
+    {
+      "username": "oscar",
+      "firstName": "Oscar",
+      "lastName": "Organizador",
+      "email": "oscar@demo.local",
+      "emailVerified": true,
+      "enabled": true,
+      "credentials": [ { "type": "password", "value": "oscar123", "temporary": false } ],
+      "realmRoles": [ "lector", "organizador" ]
+    },
+    {
+      "username": "service-account-artistas-reportes",
+      "enabled": true,
+      "serviceAccountClientId": "artistas-reportes",
+      "realmRoles": [ "lector" ]
+    }
+  ],
+
+  "clientScopes": [
+    {
+      "name": "artistas-api-audience",
+      "description": "Agrega 'artistas-api' al claim aud del access token. Sin esto la API responde 401 InvalidAudience.",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audiencia artistas-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "artistas-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "roles",
+      "description": "Roles de realm y de cliente dentro del token (realm_access.roles)",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "true" },
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "client roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-client-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "user.attribute": "foo",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "claim.name": "resource_access.${client_id}.roles",
+            "jsonType.label": "String"
+          }
+        },
+        {
+          "name": "audience resolve",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-resolve-mapper",
+          "consentRequired": false,
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
+    },
+    {
+      "name": "basic",
+      "description": "Claims minimos: sub y auth_time",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "claim.name": "auth_time",
+            "jsonType.label": "long",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "description": "preferred_username y nombre completo",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true" },
+      "protocolMappers": [
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "full name",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-full-name-mapper",
+          "consentRequired": false,
+          "config": {
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "web-origins",
+      "description": "Origenes CORS permitidos (claim allowed-origins)",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "allowed web origins",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-allowed-origins-mapper",
+          "consentRequired": false,
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+
+  "defaultDefaultClientScopes": [ "basic", "roles", "profile", "web-origins", "artistas-api-audience" ],
+  "defaultOptionalClientScopes": [],
+
+  "clients": [
+    {
+      "clientId": "artistas-web",
+      "name": "Artistas Web (cliente publico, PKCE)",
+      "description": "Lo usa Postman (o un frontend) para hacer login con Authorization Code + PKCE. Direct Access Grants esta habilitado solo para probar rapido con curl.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "redirectUris": [ "https://oauth.pstmn.io/v1/callback", "http://localhost:*" ],
+      "webOrigins": [ "+" ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [ "basic", "roles", "profile", "web-origins", "artistas-api-audience" ],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "artistas-reportes",
+      "name": "Artistas Reportes (cliente confidencial, Client Credentials)",
+      "description": "Servicio sin usuario. Su cuenta de servicio tiene el rol lector.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "artistas-reportes-secret-demo",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [ "basic", "roles", "profile", "artistas-api-audience" ],
+      "optionalClientScopes": []
+    }
+  ]
+}

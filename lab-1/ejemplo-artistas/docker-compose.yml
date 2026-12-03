@@ -1,0 +1,79 @@
+# Demo: autenticación y autorización con Keycloak + API en Rust (axum)
+# Software Avanzado, Escuela de Vacaciones Diciembre 2026
+#
+#   docker compose up keycloak           # 1) solo el IdP, para ver el realm importado
+#   docker compose up artistas-api       # 2) la API (arranca Keycloak si no está)
+#   docker compose up cliente-reportes   # 3) servicio sin usuario (Client Credentials)
+#   docker compose down                  # borra todo (Keycloak NO persiste datos a propósito)
+name: demo-artistas
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: demo-keycloak
+    # start-dev: HTTP y base H2 en memoria del contenedor.
+    # --import-realm: al arrancar importa ./keycloak/*.json si el realm no existe.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      KC_HEALTH_ENABLED: "true"
+      # ---- LAS DOS VARIABLES QUE EVITAN EL 401 "sin razón aparente" ----
+      # Postman pide tokens por localhost:8080, pero la API descarga el JWKS por keycloak:8080.
+      # KC_HOSTNAME fija el "iss" de TODOS los tokens a http://localhost:8080/realms/demo-artistas,
+      # sin importar por qué host llegó la petición.
+      KC_HOSTNAME: http://localhost:8080
+      # Y esto permite que los contenedores sigan hablándole por http://keycloak:8080
+      # (URLs de "backchannel" dinámicas) sin que Keycloak los redirija a localhost.
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports:
+      - "8080:8080"   # consola, login y endpoints OpenID Connect
+      - "9000:9000"   # management: /health/ready, /health/live
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # La imagen no trae curl; se usa /dev/tcp de bash contra el puerto de management.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  artistas-api:
+    build: ./artistas-api
+    container_name: demo-artistas-api
+    environment:
+      # Lo que la API EXIGE que diga el token (claim iss). Coincide con KC_HOSTNAME.
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/demo-artistas
+      # De dónde la API descarga las llaves públicas (una sola vez, al arrancar).
+      KEYCLOAK_JWKS_URL: http://keycloak:8080/realms/demo-artistas/protocol/openid-connect/certs
+      # Lo que la API EXIGE que diga el token (claim aud).
+      API_AUDIENCE: artistas-api
+      RUST_LOG: info,artistas_api=debug
+    ports:
+      - "3000:3000"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  cliente-reportes:
+    build: ./cliente-reportes
+    container_name: demo-cliente-reportes
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      REALM: demo-artistas
+      CLIENT_ID: artistas-reportes
+      CLIENT_SECRET: ${ARTISTAS_REPORTES_CLIENT_SECRET:-artistas-reportes-secret-demo}
+      API_URL: http://artistas-api:3000
+      INTERVALO_SEGUNDOS: "30"
+      MARGEN_RENOVACION_SEGUNDOS: "30"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      artistas-api:
+        condition: service_started

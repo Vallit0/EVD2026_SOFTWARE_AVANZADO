@@ -1,0 +1,121 @@
+openapi: 3.0.3
+info:
+  title: Artistas API
+  version: 1.0.0
+  description: |
+    API de ejemplo protegida con JWT emitidos por Keycloak (realm `demo-artistas`).
+
+    Todo token debe cumplir: firma RS256 válida contra el JWKS del realm,
+    `iss` = `http://localhost:8080/realms/demo-artistas`, `aud` contiene `artistas-api`
+    y `exp` vigente. Si algo falla: **401**. Si el token es válido pero los roles de
+    `realm_access.roles` no alcanzan: **403**.
+
+    | Método | Ruta       | Roles permitidos      |
+    |--------|------------|-----------------------|
+    | GET    | /artistas  | lector, organizador   |
+    | POST   | /artistas  | organizador           |
+
+servers:
+  - url: http://localhost:3000
+
+security:
+  - keycloak: []
+
+paths:
+  /health:
+    get:
+      summary: Estado del proceso (público, sin token)
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              example: { status: ok }
+
+  /artistas:
+    get:
+      summary: Lista los artistas
+      description: Requiere rol `lector` u `organizador`.
+      responses:
+        "200":
+          description: Lista de artistas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Artista" }
+        "401": { $ref: "#/components/responses/NoAutorizado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+    post:
+      summary: Registra un artista
+      description: Requiere rol `organizador`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NuevoArtista" }
+            example: { nombre: "Malacates Trébol Shop", genero: "Rock" }
+      responses:
+        "201":
+          description: Artista creado
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Artista" }
+        "400":
+          description: Cuerpo inválido (por ejemplo, nombre vacío)
+        "401": { $ref: "#/components/responses/NoAutorizado" }
+        "403": { $ref: "#/components/responses/Prohibido" }
+
+components:
+  securitySchemes:
+    keycloak:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        Access token de Keycloak. Obtenlo con Authorization Code + PKCE (cliente `artistas-web`)
+        o con Client Credentials (cliente `artistas-reportes`).
+
+  schemas:
+    Artista:
+      type: object
+      required: [id, nombre, genero, registrado_por]
+      properties:
+        id: { type: integer, example: 4 }
+        nombre: { type: string, example: "Malacates Trébol Shop" }
+        genero: { type: string, example: "Rock" }
+        registrado_por:
+          type: string
+          description: preferred_username (o client_id) de quien lo creó
+          example: oscar
+    NuevoArtista:
+      type: object
+      required: [nombre, genero]
+      properties:
+        nombre: { type: string }
+        genero: { type: string }
+
+  responses:
+    NoAutorizado:
+      description: |
+        Falta el token o no es válido. El campo `motivo` trae el código exacto
+        (MissingAuthorization, InvalidAudience, InvalidIssuer, ExpiredSignature,
+        InvalidSignature, UnknownKid...). En producción no se expondría.
+      headers:
+        WWW-Authenticate:
+          schema: { type: string, example: 'Bearer realm="demo-artistas"' }
+      content:
+        application/json:
+          example:
+            error: no autorizado
+            motivo: InvalidAudience
+            detalle: "token inválido: InvalidAudience"
+    Prohibido:
+      description: El token es válido pero los roles no alcanzan para esta ruta.
+      content:
+        application/json:
+          example:
+            error: prohibido
+            detalle: 'POST /artistas requiere alguno de estos roles: ["organizador"]'
+            tus_roles: [lector]

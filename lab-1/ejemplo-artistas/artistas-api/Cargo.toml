@@ -1,0 +1,24 @@
+[package]
+name = "artistas-api"
+version = "0.1.0"
+edition = "2021"
+description = "API de artistas protegida con JWT emitidos por Keycloak (demo de clase)"
+
+[dependencies]
+# Framework HTTP
+axum = "0.7"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+
+# JSON
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Validación de JWT (firma RS256, iss, aud, exp) y lectura del JWKS
+jsonwebtoken = "9"
+
+# Cliente HTTP para descargar el JWKS al arrancar (sin OpenSSL, usa rustls)
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+
+# Logs
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

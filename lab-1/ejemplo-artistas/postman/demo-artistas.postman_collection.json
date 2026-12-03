@@ -1,0 +1,371 @@
+{
+  "info": {
+    "name": "Demo Artistas - Keycloak + API",
+    "description": "Casos 401 / 403 / 200 / 201 contra artistas-api usando tokens de Keycloak (realm demo-artistas).\n\nCarpetas:\n- 0 Keycloak: discovery y tokens 'a mano' (client credentials y password grant para ana/oscar). Los tokens se guardan en variables de la colección.\n- 1 API con tokens directos: cada petición usa el token de la variable indicada.\n- 2 API con login PKCE: las peticiones heredan el OAuth 2.0 de la colección. En la pestaña Authorization de la colección pulsa 'Get New Access Token', entra como ana o como oscar y usa ese token.\n\nUsuarios: ana/ana123 (lector) y oscar/oscar123 (lector + organizador).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      { "key": "grant_type", "value": "authorization_code_with_pkce", "type": "string" },
+      { "key": "authUrl", "value": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/auth", "type": "string" },
+      { "key": "accessTokenUrl", "value": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token", "type": "string" },
+      { "key": "clientId", "value": "artistas-web", "type": "string" },
+      { "key": "scope", "value": "openid", "type": "string" },
+      { "key": "redirect_uri", "value": "https://oauth.pstmn.io/v1/callback", "type": "string" },
+      { "key": "challengeAlgorithm", "value": "S256", "type": "string" },
+      { "key": "client_authentication", "value": "body", "type": "string" },
+      { "key": "addTokenTo", "value": "header", "type": "string" },
+      { "key": "headerPrefix", "value": "Bearer", "type": "string" },
+      { "key": "tokenName", "value": "token-pkce", "type": "string" },
+      { "key": "useBrowser", "value": false, "type": "boolean" }
+    ]
+  },
+  "variable": [
+    { "key": "keycloak_url", "value": "http://localhost:8080" },
+    { "key": "realm", "value": "demo-artistas" },
+    { "key": "api_url", "value": "http://localhost:3000" },
+    { "key": "client_secret", "value": "artistas-reportes-secret-demo" },
+    { "key": "token_reportes", "value": "" },
+    { "key": "token_ana", "value": "" },
+    { "key": "token_oscar", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "0 Keycloak",
+      "item": [
+        {
+          "name": "Discovery (.well-known)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{keycloak_url}}/realms/{{realm}}/.well-known/openid-configuration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.test('issuer es localhost:8080', () => pm.expect(d.issuer).to.eql(pm.collectionVariables.get('keycloak_url') + '/realms/' + pm.collectionVariables.get('realm')));",
+                  "console.log('token_endpoint:', d.token_endpoint);",
+                  "console.log('jwks_uri:', d.jwks_uri);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token Client Credentials (artistas-reportes)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "client_credentials" },
+                { "key": "client_id", "value": "artistas-reportes" },
+                { "key": "client_secret", "value": "{{client_secret}}" }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('token_reportes', d.access_token);",
+                  "const payload = JSON.parse(atob(d.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log('iss:', payload.iss, '| aud:', payload.aud, '| roles:', payload.realm_access && payload.realm_access.roles);",
+                  "pm.test('aud contiene artistas-api', () => pm.expect([].concat(payload.aud)).to.include('artistas-api'));",
+                  "pm.test('rol lector', () => pm.expect(payload.realm_access.roles).to.include('lector'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token password - ana (lector)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "artistas-web" },
+                { "key": "username", "value": "ana" },
+                { "key": "password", "value": "ana123" },
+                { "key": "scope", "value": "openid" }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token",
+            "description": "Direct Access Grant (password). Solo para pruebas rapidas; en la vida real un frontend usa PKCE."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('token_ana', d.access_token);",
+                  "const payload = JSON.parse(atob(d.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log('ana roles:', payload.realm_access.roles);",
+                  "pm.test('ana es lector y no organizador', () => { pm.expect(payload.realm_access.roles).to.include('lector'); pm.expect(payload.realm_access.roles).to.not.include('organizador'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Token password - oscar (organizador)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/x-www-form-urlencoded" } ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                { "key": "grant_type", "value": "password" },
+                { "key": "client_id", "value": "artistas-web" },
+                { "key": "username", "value": "oscar" },
+                { "key": "password", "value": "oscar123" },
+                { "key": "scope", "value": "openid" }
+              ]
+            },
+            "url": "{{keycloak_url}}/realms/{{realm}}/protocol/openid-connect/token"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('token_oscar', d.access_token);",
+                  "const payload = JSON.parse(atob(d.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));",
+                  "console.log('oscar roles:', payload.realm_access.roles);",
+                  "pm.test('oscar es organizador', () => pm.expect(payload.realm_access.roles).to.include('organizador'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1 API con tokens directos",
+      "item": [
+        {
+          "name": "GET /artistas sin token -> 401",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "pm.test('motivo MissingAuthorization', () => pm.expect(pm.response.json().motivo).to.eql('MissingAuthorization'));",
+                  "pm.test('trae WWW-Authenticate', () => pm.response.to.have.header('WWW-Authenticate'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /artistas con token basura -> 401",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "esto.no.es.un.jwt", "type": "string" } ] },
+            "method": "GET",
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));",
+                  "console.log('motivo:', pm.response.json().motivo);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /artistas como reportes (lector) -> 200",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_reportes}}", "type": "string" } ] },
+            "method": "GET",
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('es una lista', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /artistas como reportes (lector) -> 403",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_reportes}}", "type": "string" } ] },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{ \"nombre\": \"Bohemia Suburbana\", \"genero\": \"Rock\" }" },
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "console.log(pm.response.json());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /artistas como ana -> 200",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_ana}}", "type": "string" } ] },
+            "method": "GET",
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [ "pm.test('200', () => pm.response.to.have.status(200));" ] }
+            }
+          ]
+        },
+        {
+          "name": "POST /artistas como ana -> 403",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_ana}}", "type": "string" } ] },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{ \"nombre\": \"Bohemia Suburbana\", \"genero\": \"Rock\" }" },
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403: token valido pero sin rol organizador', () => pm.response.to.have.status(403));",
+                  "pm.test('tus_roles = [lector]', () => pm.expect(pm.response.json().tus_roles).to.eql(['lector']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /artistas como oscar -> 201",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_oscar}}", "type": "string" } ] },
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{ \"nombre\": \"Bohemia Suburbana\", \"genero\": \"Rock\" }" },
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201', () => pm.response.to.have.status(201));",
+                  "pm.test('registrado_por = oscar', () => pm.expect(pm.response.json().registrado_por).to.eql('oscar'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /artistas como oscar -> 200 (ya con el nuevo)",
+          "request": {
+            "auth": { "type": "bearer", "bearer": [ { "key": "token", "value": "{{token_oscar}}", "type": "string" } ] },
+            "method": "GET",
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('aparece Bohemia Suburbana', () => pm.expect(pm.response.json().map(a => a.nombre)).to.include('Bohemia Suburbana'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 API con login PKCE (hereda auth de la coleccion)",
+      "description": "Antes de usar: en la coleccion > Authorization > 'Get New Access Token'. Se abre el login de Keycloak. Entra como ana (GET ok, POST 403) o como oscar (POST 201). Luego 'Use Token'.",
+      "item": [
+        {
+          "name": "GET /artistas (usuario logueado)",
+          "request": { "method": "GET", "url": "{{api_url}}/artistas" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "type": "text/javascript", "exec": [ "pm.test('200 con cualquier rol', () => pm.response.to.have.status(200));" ] }
+            }
+          ]
+        },
+        {
+          "name": "POST /artistas (201 si oscar, 403 si ana)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": { "mode": "raw", "raw": "{ \"nombre\": \"Viernes Verde\", \"genero\": \"Rock\" }" },
+            "url": "{{api_url}}/artistas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 (organizador) o 403 (lector)', () => pm.expect([201, 403]).to.include(pm.response.code));",
+                  "console.log('status:', pm.response.code, pm.response.json());"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
