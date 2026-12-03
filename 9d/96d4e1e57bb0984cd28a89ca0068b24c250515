@@ -1,0 +1,52 @@
+lab-1/ejemplo-artistas/keycloak/demo-artistas-realm.json
+  s_69b395baa53d60::t_b0ea331d13c7cf 1-240
+lab-1/ejemplo-artistas/artistas-api/src/main.rs
+  s_69b395baa53d60::t_69fb31914a5265 1-133
+lab-1/ejemplo-artistas/artistas-api/src/auth.rs
+  s_69b395baa53d60::t_daa8adfea1ac2a 1-24,26-84,88-98,100-116,121-215,220-306
+  s_69b395baa53d60::t_852f6a61e28c5c 85-87
+  s_69b395baa53d60::t_541a3f3f6ac634 117-120
+  s_69b395baa53d60::t_a55b5bb3d9abcb 216-219
+  s_69b395baa53d60::t_14b4263687b298 25
+  s_69b395baa53d60::t_17567de44be7d2 99
+lab-1/ejemplo-artistas/artistas-api/Cargo.toml
+  s_69b395baa53d60::t_8ba8d4113ad032 1-24
+lab-1/ejemplo-artistas/artistas-api/Dockerfile
+  s_69b395baa53d60::t_140a79ca4a56dd 1-24
+lab-1/ejemplo-artistas/.gitattributes
+  s_69b395baa53d60::t_84bbd60cd20a74 1-9
+lab-1/ejemplo-artistas/.gitignore
+  s_69b395baa53d60::t_84bbd60cd20a74 1-2
+lab-1/ejemplo-artistas/postman/demo-artistas.postman_collection.json
+  s_69b395baa53d60::t_ceb1d4aab57072 1-371
+lab-1/ejemplo-artistas/artistas-api/src/permisos.rs
+  s_69b395baa53d60::t_b89811c28ba015 1-57
+lab-1/ejemplo-artistas/README.md
+  s_69b395baa53d60::t_02497cbf3a8e61 1-171
+lab-1/ejemplo-artistas/.env.example
+  s_69b395baa53d60::t_84bbd60cd20a74 1-16
+lab-1/ejemplo-artistas/artistas-api/openapi.yaml
+  s_69b395baa53d60::t_aeb8bc66d3b558 1-121
+lab-1/ejemplo-artistas/cliente-reportes/reporte.sh
+  s_69b395baa53d60::t_de273b1878629f 1-99
+lab-1/ejemplo-artistas/cliente-reportes/Dockerfile
+  s_69b395baa53d60::t_ec81f58b5cde3d 1-7
+lab-1/ejemplo-artistas/docker-compose.yml
+  s_69b395baa53d60::t_84bbd60cd20a74 1-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d96d4e1e57bb0984cd28a89ca0068b24c250515",
+  "prompts": {},
+  "sessions": {
+    "s_69b395baa53d60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e14b4c77-481b-4ffe-adf5-b865787ee08f",
+        "model": "claude-fable-5-1"
+      },
+      "human_author": "vallit0 <evallecyt@gmail.com>"
+    }
+  }
+}
